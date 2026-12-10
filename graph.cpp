@@ -1,200 +1,145 @@
 #include "graph.h"
 #include <iostream>
-#include <vector>
+#include <cctype>
 using namespace std;
 
-void cetakSemuaRute(vertex* sekarang, vertex* tujuan,
-                    vector<vertex*>& jalur, int jarak, int& jumlahRute) {
-    jalur.push_back(sekarang);
-
-    if (sekarang == tujuan) {
-        ++jumlahRute;
-        cout << jumlahRute << ". ";
-        for (size_t i = 0; i < jalur.size(); ++i) {
-            cout << jalur[i]->nama;
-            if (i + 1 < jalur.size()) {
-                cout << " -> ";
-            }
-        }
-        cout << " (" << jarak << " km)" << endl;
-    } else {
-        edge* currentEdge = sekarang->edges;
-        while (currentEdge != nullptr) {
-            bool sudahDilewati = false;
-            for (vertex* kota : jalur) {
-                if (kota == currentEdge->tujuan) {
-                    sudahDilewati = true;
-                    break;
-                }
-            }
-
-            // Hindari mengulang kota agar pencarian rute tidak berputar dalam siklus.
-            if (!sudahDilewati) {
-                cetakSemuaRute(currentEdge->tujuan, tujuan, jalur,
-                               jarak + currentEdge->bobot, jumlahRute);
-            }
-            currentEdge = currentEdge->next;
-        }
+static string hurufKecil(string teks) {
+    for (char &c : teks) {
+        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
     }
-
-    jalur.pop_back();
+    return teks;
 }
 
 void buatGraph(Graph &g) {
-    g.head = nullptr; // Inisialisasi graph kosong
+    g.head = nullptr;
 }
 
 vertex* cariVertex(Graph &g, string nama) {
-    vertex* current = g.head;
-    while (current != nullptr) {
-        if (current->nama == nama) {
-            return current; // Daerah ditemukan
+    for (vertex* c = g.head; c != nullptr; c = c->next){
+        if (hurufKecil(c->nama) == hurufKecil(nama)) {
+            return c;
         }
-        current = current->next;
     }
-    return nullptr; // Daerah tidak ditemukan
+    return nullptr;
 }
 
 bool tambahVertex(Graph &g, string nama) {
-    if (cariVertex(g, nama) != nullptr) {
-        return false; // Daerah sudah ada
-    }
-    vertex* newVertex = new vertex;
-    newVertex->nama = nama;
-    newVertex->edges = nullptr;
-    newVertex->next = g.head;
-    newVertex->jarak = Limit;
-    newVertex->prev = nullptr;
-    newVertex->dikunjungi = false;
-    g.head = newVertex; // Tambahkan vertex baru di awal daftar
-    return true; // Berhasil menambah daerah
+    if (cariVertex(g, nama) != nullptr) return false;
+    vertex* v = new vertex;
+    v->nama = nama;
+    v->edges = nullptr;
+    v->next = g.head;
+    v->jarak = Limit;
+    v->prev = nullptr;
+    v->dikunjungi = false;
+    g.head = v;
+    return true;
 }
 
 bool tambahEdge(Graph &g, string asal, string tujuan, int bobot) {
-    vertex* vAsal = cariVertex(g, asal);
-    vertex* vTujuan = cariVertex(g, tujuan);
-    if (vAsal == nullptr || vTujuan == nullptr) {
-        return false; // Salah satu daerah tidak ditemukan
-    }
-    // Tambahkan edge dari asal ke tujuan
-    edge* newEdge = new edge;
-    newEdge->tujuan = vTujuan;
-    newEdge->bobot = bobot;
-    newEdge->next = vAsal->edges;
-    vAsal->edges = newEdge;
+    vertex* a = cariVertex(g, asal);
+    vertex* b = cariVertex(g, tujuan);
+    if (a == nullptr || b == nullptr) return false;
 
-    // Tambahkan edge dari tujuan ke asal (jalur dua arah)
-    edge* newEdgeReverse = new edge;
-    newEdgeReverse->tujuan = vAsal;
-    newEdgeReverse->bobot = bobot;
-    newEdgeReverse->next = vTujuan->edges;
-    vTujuan->edges = newEdgeReverse;
+    edge* e1 = new edge;
+    e1->tujuan = b;
+    e1->bobot = bobot;
+    e1->next = a->edges;
+    a->edges = e1;
 
-    return true; // Berhasil menambah jalur
+    edge* e2 = new edge;
+    e2->tujuan = a;
+    e2->bobot = bobot;
+    e2->next = b->edges;
+    b->edges = e2;
+    return true;
 }
 
 void tampilGraph(Graph &g) {
-    vertex* current = g.head;
-    while (current != nullptr) {
-        cout << "Daerah: " << current->nama << endl;
-        edge* currentEdge = current->edges;
-        while (currentEdge != nullptr) {
-            cout << "  -> Tujuan: " << currentEdge->tujuan->nama << ", Bobot: " << currentEdge->bobot << endl;
-            currentEdge = currentEdge->next;
+    for (vertex* c = g.head; c != nullptr; c = c->next) {
+        cout << "Daerah: " << c->nama << endl;
+        for (edge* e = c->edges; e != nullptr; e = e->next)
+            cout << "  " << c->nama << "  -> " << e->tujuan->nama << " (" << e->bobot << " km)" << endl;
+            cout << "-------"<< endl;
+    }
+    
+}
+
+bool jalankanDijkstra(Graph &g, string asal) {
+    vertex* start = cariVertex(g, asal);
+    if (start == nullptr) return false;
+
+    for (vertex* c = g.head; c != nullptr; c = c->next) {
+        c->jarak = Limit;
+        c->prev = nullptr;
+        c->dikunjungi = false;
+    }
+    start->jarak = 0;
+
+    while (true) {
+        vertex* minV = nullptr;
+        int minD = Limit;
+        for (vertex* c = g.head; c != nullptr; c = c->next) {
+            if (!c->dikunjungi && c->jarak < minD) {
+                minD = c->jarak;
+                minV = c;
+            }
         }
-        current = current->next;
+        if (minV == nullptr) break;
+        minV->dikunjungi = true;
+
+        for (edge* e = minV->edges; e != nullptr; e = e->next) {
+            vertex* nb = e->tujuan;
+            if (!nb->dikunjungi && minV->jarak + e->bobot < nb->jarak) {
+                nb->jarak = minV->jarak + e->bobot;
+                nb->prev = minV;
+            }
+        }
+    }
+    return true;
+}
+
+void cetakNama(vertex* v) {
+    if (v->prev != nullptr) {
+        cetakNama(v->prev);
+        cout << " -> ";
+    }
+    cout << v->nama;
+}
+
+void cetakJarak(vertex* v) {
+    if (v->prev != nullptr) {
+        cetakJarak(v->prev);
+        cout << "  " << v->prev->nama << " -> " << v->nama
+             << " = " << v->jarak - v->prev->jarak << " km\n";
     }
 }
 
+void cetakRute(vertex* tujuan) {
+    cout << "Rute terpendek     : ";
+    cetakNama(tujuan);
+    cout << "\nJarak antar vertex :\n";
+    cetakJarak(tujuan);
+    cout << "Total jarak tempuh : " << tujuan->jarak << " km" << endl;
+}
+
 void cariRute(Graph &g, string asal, string tujuan) {
-    vertex* startVertex = cariVertex(g, asal);
-    vertex* endVertex = cariVertex(g, tujuan);
-    if (startVertex == nullptr) {
+    if (!jalankanDijkstra(g, asal)) {
         cout << "Daerah asal tidak ditemukan." << endl;
         return;
     }
-    if (endVertex == nullptr) {
+    vertex* t = cariVertex(g, tujuan);
+    if (t == nullptr) {
         cout << "Daerah tujuan tidak ditemukan." << endl;
         return;
     }
-
-    // Tampilkan semua rute sederhana sebagai kandidat sebelum hasil Dijkstra.
-    cout << "Semua kemungkinan rute dari " << asal << " ke " << tujuan << ":" << endl;
-    vector<vertex*> jalur;
-    int jumlahRute = 0;
-    cetakSemuaRute(startVertex, endVertex, jalur, 0, jumlahRute);
-    if (jumlahRute == 0) {
-        cout << "Tidak ada rute yang dapat ditempuh." << endl;
+    if (asal == tujuan) {
+        cout << "Asal dan tujuan sama, jarak 0 km." << endl;
+        return;
     }
-
-    // Implementasi algoritma Dijkstra untuk mencari rute terpendek.
-    // Inisialisasi semua vertex
-    vertex* current = g.head;
-    while (current != nullptr) {
-        current->jarak = Limit;
-        current->prev = nullptr;
-        current->dikunjungi = false;
-        current = current->next;
-    }
-
-    startVertex->jarak = 0;
-
-    // Proses Dijkstra
-    while (true) {
-        vertex* minVertex = nullptr;
-        int minDistance = Limit;
-
-        // Cari vertex dengan jarak minimum yang belum dikunjungi
-        current = g.head;
-        while (current != nullptr) {
-            if (!current->dikunjungi && current->jarak < minDistance) {
-                minDistance = current->jarak;
-                minVertex = current;
-            }
-            current = current->next;
-        }
-
-        if (minVertex == nullptr) {
-            break; // Semua vertex telah dikunjungi atau tidak ada yang dapat dijangkau
-        }
-
-        minVertex->dikunjungi = true;
-
-        // Update jarak untuk semua tetangga dari minVertex
-        edge* currentEdge = minVertex->edges;
-        while (currentEdge != nullptr) {
-            vertex* neighbor = currentEdge->tujuan;
-            if (!neighbor->dikunjungi) {
-                int newDistance = minVertex->jarak + currentEdge->bobot;
-                if (newDistance < neighbor->jarak) {
-                    neighbor->jarak = newDistance;
-                    neighbor->prev = minVertex;
-                }
-            }
-            currentEdge = currentEdge->next;
-        }
-    }
-
-    // Cetak rute terpendek dari asal ke tujuan
-    if (endVertex->jarak == Limit) {
+    if (t->jarak == Limit) {
         cout << "Tidak ada rute dari " << asal << " ke " << tujuan << "." << endl;
         return;
     }
-
-    vector<string> rute;
-    vertex* pathVertex = endVertex;
-    while (pathVertex != nullptr) {
-        rute.push_back(pathVertex->nama);
-        pathVertex = pathVertex->prev;
-    }
-
-    cout << "Rute terpendek dari " << asal << " ke " << tujuan << ": ";
-    for (int i = static_cast<int>(rute.size()) - 1; i >= 0; --i) {
-        cout << rute[i];
-        if (i > 0) {
-            cout << " -> ";
-        }
-    }
-    cout << endl;
-    cout << "Total jarak: " << endVertex->jarak << " km" << endl;
+    cetakRute(t);
 }

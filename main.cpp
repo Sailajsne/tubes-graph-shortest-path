@@ -1,71 +1,77 @@
 #include "graph.h"
 #include <iostream>
 #include <string>
-#include <stdexcept>
-
 using namespace std;
 
+int bacaInt(const string& pesan, int minVal) {
+    while (true) {
+        cout << pesan;
+        string s;
+        getline(cin, s);
+        try {
+            size_t p;
+            int n = stoi(s, &p);
+            if (p == s.size() && n >= minVal) return n;
+        } catch (...) {}
+        cout << "Input tidak valid (minimal " << minVal << ").\n";
+    }
+}
+
+string bacaKota(Graph &g, const string& pesan) {
+    while (true) {
+        cout << pesan;
+        string nama;
+        getline(cin, nama);
+        if (cariVertex(g, nama) != nullptr) return nama;
+        cout << "Kota tidak ditemukan. Coba lagi.\n";
+    }
+}
+
 int main() {
-	Graph g;
-	buatGraph(g);
+    Graph g;
+    buatGraph(g);
 
-	// Daftar daerah pada contoh.
-	tambahVertex(g, "Bandung");
-	tambahVertex(g, "Cimahi");
-	tambahVertex(g, "Garut");
-	tambahVertex(g, "Subang");
-	tambahVertex(g, "Cianjur");
-	tambahVertex(g, "Pulau"); // Daerah uji yang tidak memiliki jalur
+    int n = bacaInt("Jumlah kota (minimal 5): ", 5);
+    for (int i = 1; i <= n; ) {
+        cout << "Kota ke-" << i << " : ";
+        string nama;
+        getline(cin, nama);
+        if (nama.empty()) { cout << "Nama tidak boleh kosong.\n"; continue; }
+        if (!tambahVertex(g, nama)) { cout << "Kota sudah ada.\n"; continue; }
+        i++;
+    }
 
-	tambahEdge(g, "Bandung", "Cimahi", 15);
-	tambahEdge(g, "Bandung", "Garut", 60);
-	tambahEdge(g, "Bandung", "Subang", 50);
-	tambahEdge(g, "Cimahi", "Cianjur", 70);
-	tambahEdge(g, "Garut", "Cianjur", 90);
-	tambahEdge(g, "Subang", "Cimahi", 45);
-	tambahEdge(g, "Pulau", "Subang", 20);
+    int m = bacaInt("\nJumlah jalur: ", 1);
+    for (int i = 1; i <= m; ) {
+        cout << "\nJalur ke-" << i << endl;
+        string a, b;
+        cout << "Kota pertama : "; getline(cin, a);
+        cout << "Kota kedua   : "; getline(cin, b);
+        if (a == b) { cout << "Kota tidak boleh sama.\n"; continue; }
+        int jarak = bacaInt("Jarak (km)   : ", 1);
+        if (!tambahEdge(g, a, b, jarak)) {
+            cout << "Salah satu kota tidak ditemukan. Ulangi.\n";
+            continue;
+        }
+        i++;
+    }
 
-	const string namaKota[] = {
-		"Bandung", "Cimahi", "Garut", "Subang", "Cianjur", "Pulau"
-	};
-	const int jumlahKota = sizeof(namaKota) / sizeof(namaKota[0]);
+    cout << "\n=== Graph ===\n";
+    tampilGraph(g);
 
-	auto pilihKota = [&](const string& label) {
-		while (true) {
-			cout << "\nPilih kota " << label << ":\n";
-			for (int i = 0; i < jumlahKota; ++i) {
-				cout << i + 1 << ". " << namaKota[i] << '\n';
-			}
-			cout << "Masukkan nomor atau nama kota " << label << ": ";
+    char lagi;
+    do {
+        cout << endl;
+        string asal   = bacaKota(g, "Asal kota                  : ");
+        string tujuan = bacaKota(g, "Kota yang ingin dikunjungi : ");
+        cout << endl;
+        cariRute(g, asal, tujuan);
 
-			string input;
-			getline(cin, input);
-			string kota = input;
+        cout << "\nCari rute lagi? (y/n): ";
+        string s;
+        getline(cin, s);
+        lagi = s.empty() ? 'n' : s[0];
+    } while (lagi == 'y' || lagi == 'Y');
 
-			try {
-				size_t posisiAkhir;
-				int nomor = stoi(input, &posisiAkhir);
-				if (posisiAkhir == input.length() && nomor >= 1 && nomor <= jumlahKota) {
-					kota = namaKota[nomor - 1];
-				}
-			} catch (const invalid_argument&) {
-				// Input bukan angka; periksa sebagai nama kota.
-			} catch (const out_of_range&) {
-				// Input angka di luar jangkauan; validasi di bawah akan menolaknya.
-			}
-
-			if (cariVertex(g, kota) != nullptr) {
-				return kota;
-			}
-
-			cout << "Kota tidak ditemukan. Silakan input ulang dengan nomor atau nama kota yang tersedia.\n";
-		}
-	};
-
-	string asal = pilihKota("asal");
-	string tujuan = pilihKota("tujuan");
-
-	cout << endl;
-	cariRute(g, asal, tujuan);
-	return 0;
-}   
+    return 0;
+}
