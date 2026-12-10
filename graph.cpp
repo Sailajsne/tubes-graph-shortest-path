@@ -36,10 +36,17 @@ bool tambahVertex(Graph &g, string nama) {
     return true;
 }
 
+bool adaJalur(vertex* a, vertex* b) {
+    for (edge* e = a->edges; e != nullptr; e = e->next) {
+        if (e->tujuan == b) return true;
+    }
+    return false;
+}
+
 bool tambahEdge(Graph &g, string asal, string tujuan, int bobot) {
     vertex* a = cariVertex(g, asal);
     vertex* b = cariVertex(g, tujuan);
-    if (a == nullptr || b == nullptr) return false;
+    if (a == nullptr || b == nullptr || a == b || adaJalur(a, b)) return false;
 
     edge* e1 = new edge;
     e1->tujuan = b;
@@ -58,9 +65,10 @@ bool tambahEdge(Graph &g, string asal, string tujuan, int bobot) {
 void tampilGraph(Graph &g) {
     for (vertex* c = g.head; c != nullptr; c = c->next) {
         cout << "Daerah: " << c->nama << endl;
-        for (edge* e = c->edges; e != nullptr; e = e->next)
+        for (edge* e = c->edges; e != nullptr; e = e->next) {
             cout << "  " << c->nama << "  -> " << e->tujuan->nama << " (" << e->bobot << " km)" << endl;
-            cout << "-------"<< endl;
+        }
+        cout << "-------" << endl;
     }
     
 }
@@ -133,7 +141,7 @@ void cariRute(Graph &g, string asal, string tujuan) {
         cout << "Daerah tujuan tidak ditemukan." << endl;
         return;
     }
-    if (asal == tujuan) {
+    if (t == cariVertex(g, asal)) {
         cout << "Asal dan tujuan sama, jarak 0 km." << endl;
         return;
     }

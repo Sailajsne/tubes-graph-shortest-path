@@ -5,7 +5,7 @@
 #include <string>
 using namespace std;
 
-const int Limit = 999999;
+const int Limit = 999999999;
 
 struct vertex;
 
@@ -31,6 +31,7 @@ struct Graph {
 void buatGraph(Graph &g);
 vertex* cariVertex(Graph &g, string nama);
 bool tambahVertex(Graph &g, string nama);
+bool adaJalur(vertex* a, vertex* b);
 bool tambahEdge(Graph &g, string asal, string tujuan, int bobot);
 void tampilGraph(Graph &g);
 bool jalankanDijkstra(Graph &g, string asal);

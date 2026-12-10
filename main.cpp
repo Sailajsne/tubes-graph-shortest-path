@@ -3,7 +3,7 @@
 #include <string>
 using namespace std;
 
-int bacaInt(const string& pesan, int minVal) {
+int bacaInt(const string& pesan, int minVal, int maxVal) {
     while (true) {
         cout << pesan;
         string s;
@@ -11,9 +11,9 @@ int bacaInt(const string& pesan, int minVal) {
         try {
             size_t p;
             int n = stoi(s, &p);
-            if (p == s.size() && n >= minVal) return n;
+            if (p == s.size() && n >= minVal && n <= maxVal) return n;
         } catch (...) {}
-        cout << "Input tidak valid (minimal " << minVal << ").\n";
+        cout << "Input tidak valid (" << minVal << " sampai " << maxVal << ").\n";
     }
 }
 
@@ -31,7 +31,7 @@ int main() {
     Graph g;
     buatGraph(g);
 
-    int n = bacaInt("Jumlah kota (minimal 5): ", 5);
+    int n = bacaInt("Jumlah kota (minimal 5): ", 5, 100);
     for (int i = 1; i <= n; ) {
         cout << "Kota ke-" << i << " : ";
         string nama;
@@ -41,18 +41,20 @@ int main() {
         i++;
     }
 
-    int m = bacaInt("\nJumlah jalur: ", 1);
+    int maksJalur = n * (n - 1) / 2; // tiap pasang kota maksimal satu jalur
+    int m = bacaInt("\nJumlah jalur: ", 1, maksJalur);
     for (int i = 1; i <= m; ) {
         cout << "\nJalur ke-" << i << endl;
         string a, b;
         cout << "Kota pertama : "; getline(cin, a);
         cout << "Kota kedua   : "; getline(cin, b);
-        if (a == b) { cout << "Kota tidak boleh sama.\n"; continue; }
-        int jarak = bacaInt("Jarak (km)   : ", 1);
-        if (!tambahEdge(g, a, b, jarak)) {
-            cout << "Salah satu kota tidak ditemukan. Ulangi.\n";
-            continue;
-        }
+        vertex* va = cariVertex(g, a);
+        vertex* vb = cariVertex(g, b);
+        if (va == nullptr || vb == nullptr) { cout << "Kota tidak ditemukan. Ulangi.\n"; continue; }
+        if (va == vb) { cout << "Kota tidak boleh sama.\n"; continue; }
+        if (adaJalur(va, vb)) { cout << "Jalur sudah ada.\n"; continue; }
+        int jarak = bacaInt("Jarak (km)   : ", 1, 100000);
+        tambahEdge(g, a, b, jarak);
         i++;
     }
 
