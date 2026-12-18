@@ -3,7 +3,7 @@
 #include <cctype>
 using namespace std;
 
-static string hurufKecil(string teks) {
+static string hurufKecil(string teks) { 
     for (char &c : teks) {
         c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
     }
@@ -77,27 +77,27 @@ bool jalankanDijkstra(Graph &g, string asal) {
     vertex* start = cariVertex(g, asal);
     if (start == nullptr) return false;
 
-    for (vertex* c = g.head; c != nullptr; c = c->next) {
-        c->jarak = Limit;
+    for (vertex* c = g.head; c != nullptr; c = c->next) { // mencari semua vertex
+        c->jarak = Limit; 
         c->prev = nullptr;
         c->dikunjungi = false;
     }
     start->jarak = 0;
 
-    while (true) {
-        vertex* minV = nullptr;
+    while (true) { 
+        vertex* minV = nullptr; // jarak sementara
         int minD = Limit;
-        for (vertex* c = g.head; c != nullptr; c = c->next) {
+        for (vertex* c = g.head; c != nullptr; c = c->next) { 
             if (!c->dikunjungi && c->jarak < minD) {
                 minD = c->jarak;
                 minV = c;
             }
         }
-        if (minV == nullptr) break;
+        if (minV == nullptr) break; 
         minV->dikunjungi = true;
 
-        for (edge* e = minV->edges; e != nullptr; e = e->next) {
-            vertex* nb = e->tujuan;
+        for (edge* e = minV->edges; e != nullptr; e = e->next) { // cek edges 
+            vertex* nb = e->tujuan; 
             if (!nb->dikunjungi && minV->jarak + e->bobot < nb->jarak) {
                 nb->jarak = minV->jarak + e->bobot;
                 nb->prev = minV;

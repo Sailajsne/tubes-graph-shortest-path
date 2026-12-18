@@ -67,6 +67,21 @@ int main() {
         string asal   = bacaKota(g, "Asal kota                  : ");
         string tujuan = bacaKota(g, "Kota yang ingin dikunjungi : ");
         cout << endl;
+        if (!adaJalur(cariVertex(g, asal), cariVertex(g, tujuan))) {
+            cout << "Tidak ada jalur dari " << asal << " ke " << tujuan << ".\n";
+            cout << "\nTambah jalur baru"<< endl;
+            string a, b;
+            cout << "Kota pertama : "; getline(cin, a);
+            cout << "Kota kedua   : "; getline(cin, b);
+            vertex* va = cariVertex(g, a);
+            vertex* vb = cariVertex(g, b);
+            if (va == nullptr || vb == nullptr) { cout << "Kota tidak ditemukan. Ulangi.\n"; continue; }
+            if (va == vb) { cout << "Kota tidak boleh sama.\n"; continue; }
+            if (adaJalur(va, vb)) { cout << "Jalur sudah ada.\n"; continue; }
+            int jarak = bacaInt("Jarak (km)   : ", 1, 100000);
+            tambahEdge(g, a, b, jarak);
+        } 
+        
         cariRute(g, asal, tujuan);
 
         cout << "\nCari rute lagi? (y/n): ";
